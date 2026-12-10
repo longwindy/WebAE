@@ -1168,6 +1168,15 @@ async def icon_file_base(version: str, icon: int):
     return await icon_file(version, "", icon)
 
 
+@app.get("/api/releases")
+async def api_releases(request: Request):
+    """Update notes from static/release.json, shown once after an update."""
+    if not current_user(request):
+        raise HTTPException(401)
+    return FileResponse(BASE_DIR / "static" / "release.json", media_type="application/json",
+                        headers={"Cache-Control": "no-store"})
+
+
 @app.get("/oc/aeweb.lua")
 async def oc_script():
     # Lets the OC computer fetch the uploader with `wget`; it holds no secrets.

@@ -62,6 +62,32 @@ body.side-open .sideitem{font-size:15px}
 .sideitem.who:hover{background:none}
 .side form{margin:0}
 .sidefill{flex:1}
+/* update notes: an icon at the end of the user row, only while the sidebar is open */
+.sideitem.who span{flex:1;min-width:0}
+.newsbtn{position:relative;flex:none;margin-right:-6px;cursor:pointer}
+body:not(.side-open) .newsbtn{display:none}
+.sdot{position:absolute;right:4px;top:4px;width:8px;height:8px;border-radius:50%;background:var(--err);box-shadow:0 0 0 2px var(--card)}
+.side form .sideitem{color:var(--err)}
+.side form .sideitem:hover{background:color-mix(in srgb,var(--err) 12%,transparent)}
+/* update notes: newest first, the unseen ones marked 新 */
+dialog.news{width:min(560px,calc(100vw - 32px));height:auto;max-height:min(640px,calc(100vh - 48px))}
+.newsbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 22px;outline:none}
+.newsfoot{display:flex;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line)}
+.rel{padding:16px 0;border-top:1px solid var(--line)}
+.rel:first-child{border-top:0}
+.relhead{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.relhead .ver{padding:0 7px;border-radius:4px;background:var(--soft);color:var(--accent);font-weight:600}
+.relhead .tag{margin-left:0}
+.rel h4{margin:6px 0 2px;font-size:16px}
+.rel .desc{margin:0 0 8px;color:var(--muted);font-size:13px}
+.relgrp{margin-top:8px;font-size:13px}
+.relgrp b{font-size:12px}
+.relgrp.feat b{color:var(--accent)}
+.relgrp.fix b{color:var(--err)}
+.relgrp.imp b{color:var(--ok)}
+.relgrp ul{margin:4px 0 0;padding-left:20px}
+.relgrp li{margin:2px 0}
+.newsbody a{color:var(--accent)}
 /* settings dialog: a small page, categories on the left, their items on the right */
 dialog.settings{padding:0;width:min(780px,calc(100vw - 32px));height:min(540px,calc(100vh - 48px))}
 dialog.settings[open]{display:flex;flex-direction:column}
@@ -242,7 +268,7 @@ dialog label .preview{float:right;color:var(--fg);font-variant-numeric:tabular-n
   <button type="button" class="sideitem" id="sideToggle" title="展开侧边栏" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span>收起侧边栏</span></button>
   <button type="button" class="sideitem" id="openSettings" title="设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span>设置</span></button>
   <div class="sidefill"></div>
-  <div class="sideitem who" id="whoBox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span id="whoami"></span></div>
+  <div class="sideitem who" id="whoBox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span id="whoami"></span><button type="button" class="iconbtn newsbtn" id="openNews" title="更新公告" aria-label="更新公告"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg><i class="sdot" id="newsDot" hidden></i></button></div>
   <form method="post" action="logout"><button class="sideitem" title="退出登录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg><span>退出登录</span></button></form>
 </nav>
 <div class="shade" id="sideShade" hidden></div>
@@ -317,6 +343,14 @@ dialog label .preview{float:right;color:var(--fg);font-variant-numeric:tabular-n
     <nav class="setnav" id="setNav"></nav>
     <div class="setpane" id="setPane" tabindex="-1" autofocus></div>
   </div>
+</dialog>
+<dialog id="newsDialog" class="settings news">
+  <div class="sethead">
+    <h3>更新公告</h3>
+    <button type="button" class="iconbtn" id="newsClose" title="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="newsbody" id="newsBody" tabindex="-1" autofocus></div>
+  <div class="newsfoot"><button type="button" class="primary" id="newsOk">知道了</button></div>
 </dialog>
 <dialog id="orderDialog">
   <form id="orderForm" method="dialog">
@@ -1096,20 +1130,21 @@ function zoomClose(dlg, btn) {
   animateZoom(dlg, [now, { opacity: now.opacity, offset: .6 }, { ...end, opacity: 0 }],
     [1, 0], opts).finished.then(() => dlg.close(), () => {});  // canceled: reopened meanwhile
 }
-// grow from the gear itself, not the whole (wide, when the sidebar is open) button row
-const settingsIcon = () => $("openSettings").querySelector("svg");
-$("settingsDialog").addEventListener("close", ev => {
-  delete ev.target.dataset.closing;
-  stopZoom(ev.target);  // drop the held last frame so the next open starts clean
-});
-$("setClose").addEventListener("click", () => zoomClose($("settingsDialog"), settingsIcon()));
-$("settingsDialog").addEventListener("click", ev => {  // a click on the backdrop closes
-  if (ev.target === $("settingsDialog")) zoomClose($("settingsDialog"), settingsIcon());
-});
-$("settingsDialog").addEventListener("cancel", ev => {  // Esc: shrink back too
-  ev.preventDefault();
-  zoomClose($("settingsDialog"), settingsIcon());
-});
+// A dialog opened from a sidebar button: the close button, a click on the backdrop and Esc
+// all shrink it back into that button's icon (the icon, not the whole row, which is wide
+// when the sidebar is open).
+const sideIcon = id => $(id).querySelector("svg");
+function zoomDialog(dlg, closeBtn, buttonId) {
+  const shrink = () => zoomClose(dlg, sideIcon(buttonId));
+  dlg.addEventListener("close", () => {
+    delete dlg.dataset.closing;
+    stopZoom(dlg);  // drop the held last frame so the next open starts clean
+  });
+  closeBtn.addEventListener("click", shrink);
+  dlg.addEventListener("click", ev => { if (ev.target === dlg) shrink(); });
+  dlg.addEventListener("cancel", ev => { ev.preventDefault(); shrink(); });
+}
+zoomDialog($("settingsDialog"), $("setClose"), "openSettings");
 
 // Sidebar: collapsed to icons by default; open/closed is remembered on wide screens.
 // When the page width changes, the inventory grid re-counts its columns (resize).
@@ -1130,10 +1165,66 @@ document.querySelector(".page").addEventListener("transitionend", ev => {
   if (ev.propertyName === "margin-left") window.dispatchEvent(new Event("resize"));
 });
 $("openSettings").addEventListener("click", ev => {
-  const from = settingsIcon().getBoundingClientRect();  // before the sidebar moves away
+  const from = sideIcon("openSettings").getBoundingClientRect();  // before the sidebar moves away
   if (!wide()) setSide(false, false);
   renderSettings();
   zoomOpen($("settingsDialog"), from);
+});
+
+// Update notes (static/release.json). The page remembers the newest version this browser
+// has seen; a newer one opens the notes once. A browser that has seen none yet (new
+// viewer, or one from before the notes existed) is shown the newest only.
+const SEEN_KEY = "aeweb.seen";
+const ISSUE_URL = "https://github.com/longwindy/WebAE/issues/";
+const RELEASE_GROUPS = [["features", "feat", "新功能"], ["fixes", "fix", "问题修复"], ["improvements", "imp", "优化改进"]];
+let releases = [], seenVersion = null;
+function verCmp(a, b) {
+  const p = v => String(v).replace(/^v/, "").split(".").map(n => parseInt(n, 10) || 0);
+  const x = p(a), y = p(b);
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0);
+  return 0;
+}
+const isUnseen = r => seenVersion ? verCmp(r.version, seenVersion) > 0 : r === releases[0];
+const relText = t => esc(t).replace(/#(\d+)/g, `<a href="${ISSUE_URL}$1" target="_blank" rel="noopener">#$1</a>`);
+function renderNews() {
+  $("newsBody").innerHTML = releases.length ? releases.map(r => `<div class="rel">
+    <div class="relhead"><span class="ver">v${esc(r.version)}</span><span>${esc(r.date)}</span>${isUnseen(r) ? '<span class="tag can">新</span>' : ""}</div>
+    <h4>${relText(r.title)}</h4>${r.description ? `<p class="desc">${relText(r.description)}</p>` : ""}
+    ${RELEASE_GROUPS.filter(([k]) => Array.isArray(r[k]) && r[k].length).map(([k, cls, name]) =>
+      `<div class="relgrp ${cls}"><b>${name}</b><ul>${r[k].map(t => `<li>${relText(t)}</li>`).join("")}</ul></div>`).join("")}
+  </div>`).join("") : '<p class="empty">还没有更新公告</p>';
+}
+function markNewsSeen() {
+  if (!releases.length) return;
+  seenVersion = releases[0].version;
+  try { localStorage.setItem(SEEN_KEY, seenVersion); } catch {}
+  $("newsDot").hidden = true;
+}
+async function loadReleases() {
+  try {
+    const res = await fetch("api/releases", {cache: "no-store"});
+    if (!res.ok) return;
+    const list = await res.json();
+    if (!Array.isArray(list)) return;
+    releases = list.filter(r => r && r.version).sort((a, b) => verCmp(b.version, a.version));
+  } catch { return; }
+  try { seenVersion = localStorage.getItem(SEEN_KEY); } catch {}
+  if (!releases.length || (seenVersion && verCmp(releases[0].version, seenVersion) <= 0)) return;
+  $("newsDot").hidden = false;
+  setTimeout(() => {  // let the page settle first; never on top of another dialog
+    if (document.querySelector("dialog[open]")) return;
+    renderNews();
+    zoomOpen($("newsDialog"), null);
+  }, 800);
+}
+zoomDialog($("newsDialog"), $("newsClose"), "openNews");
+$("newsOk").addEventListener("click", () => zoomClose($("newsDialog"), sideIcon("openNews")));
+$("newsDialog").addEventListener("close", markNewsSeen);  // closed any way: seen
+$("openNews").addEventListener("click", () => {
+  const from = sideIcon("openNews").getBoundingClientRect();
+  if (!wide()) setSide(false, false);
+  renderNews();
+  zoomOpen($("newsDialog"), from);
 });
 
 function switchNet(id) {
@@ -1157,6 +1248,7 @@ function switchNet(id) {
 $("netSel").addEventListener("change", () => switchNet($("netSel").value));
 
 loadMe();
+loadReleases();
 setInterval(refreshState, 5000);
 setInterval(loadMe, 60000); // picks up networks granted or removed meanwhile
 </script>
