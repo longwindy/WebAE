@@ -31,6 +31,10 @@ try { const t = localStorage.getItem("aeweb.theme"); if (t === "light" || t === 
   --act-bg:#1f3a2b;--pend-bg:#3a3420;
 }
 *{box-sizing:border-box}
+/* an open dialog freezes the page behind it; the gutter keeps the page from shifting
+   sideways when its scrollbar goes away */
+html{scrollbar-gutter:stable}
+html:has(dialog[open]){overflow:hidden}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif}
 header{position:sticky;top:0;z-index:2;background:var(--card);border-bottom:1px solid var(--line)}
@@ -72,7 +76,7 @@ dialog.settings[open]{display:flex;flex-direction:column}
   background:none;text-align:left;color:var(--muted)}
 .setcat:hover{color:var(--fg)}
 .setcat.sel{border-left-color:var(--accent);background:var(--card);color:var(--fg);font-weight:600}
-.setpane{overflow-y:auto;padding:18px 22px;outline:none}
+.setpane{overflow-y:auto;overscroll-behavior:contain;padding:18px 22px;outline:none}
 .setpane h4{margin:0 0 4px;font-size:16px}
 .setitem{padding:14px 0;border-top:1px solid var(--line)}
 .setitem:first-of-type{border-top:0}
@@ -152,15 +156,17 @@ button:disabled{opacity:.45;cursor:default}
 .tools select{padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--card)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:6px}
 .card{display:flex;gap:8px;padding:6px;border:1px solid var(--line);border-radius:8px;min-width:0;background:var(--card)}
-.card .pic{flex:0 0 34%;max-width:80px;aspect-ratio:1;display:grid;place-items:center;
+/* every card is the same height whatever its name, count or column width: the name keeps two
+   lines, the footer one line, and the picture gives way (narrower, at most the body's height) */
+.card .pic{flex:0 1 34%;max-width:60px;min-width:0;aspect-ratio:1;display:grid;place-items:center;
   background:var(--soft);border-radius:6px;align-self:center}
 .card .pic .ic{width:80%;height:80%}
-.card .body{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.card .body{flex:1 1 0;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
 .card .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
-  font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+  font-size:13px;line-height:1.35;overflow-wrap:anywhere;min-height:2.7em}
 .card .cnt{font-size:13px}
-.card .foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 4px}
-.card .foot .tag{white-space:nowrap;font-size:10px;padding:0 4px}
+.card .foot{display:flex;justify-content:space-between;align-items:center;gap:4px}
+.card .foot .tag{flex-shrink:0;white-space:nowrap;font-size:10px;padding:0 4px}
 .card .cnt{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .card .tag{margin-left:0}
 .grid.compact{grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:4px}
