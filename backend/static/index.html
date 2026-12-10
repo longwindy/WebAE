@@ -123,6 +123,11 @@ dialog .head .reg{margin:0}
 button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 button.danger{color:var(--err)}
 button.small{padding:1px 8px;font-size:12px}
+button.working:disabled{opacity:.8}
+.spin{display:inline-block;width:9px;height:9px;margin-right:5px;vertical-align:-1px;border:2px solid currentColor;
+  border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
 .orders{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
 .orders .empty{grid-column:1 / -1}
 .ocard{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;min-width:0;
@@ -406,6 +411,7 @@ async function loadCpuDetail() {
   const cancel = $("cdCancel");
   cancel.hidden = !c.busy || !isOwner(); // only owners may stop a CPU job
   Object.assign(cancel.dataset, {index: c.index, name: c.rawName || "", label: c.name});
+  setCanceling(c.canceling);
   $("cdGrid").innerHTML = d.rows.map(cellHtml).join("");
   const empty = !c.busy ? "这个 CPU 当前空闲" : !c.detailAt ? "等待 OC 读取详情"
     : !d.rows.length ? (d.total ? "没有匹配的物品" : "CPU 里没有物品") : "";
@@ -429,13 +435,27 @@ $("cdQ").addEventListener("input", () => {
   clearTimeout(cpuDetailTimer);
   cpuDetailTimer = setTimeout(() => { $("cdScroll").scrollTop = 0; loadCpuDetail(); }, 250);
 });
+// "取消中" with a spinner until OC has run the cancel and reported the CPU again
+// (the backend's "canceling" flag), so the button never looks like nothing happened.
+function setCanceling(on) {
+  const b = $("cdCancel");
+  b.disabled = !!on;
+  b.classList.toggle("working", !!on);
+  b.innerHTML = on ? '<span class="spin"></span>取消中' : "取消任务";
+}
+
 $("cdCancel").addEventListener("click", async () => {
   const b = $("cdCancel");
   if (!confirm(`确定要取消「${b.dataset.label}」上正在进行的合成任务吗？`)) return;
-  b.disabled = true;
-  try { await postJson("api/cpus/cancel", {index: Number(b.dataset.index), name: b.dataset.name}); refreshState(); }
-  catch (e) { alert(e.message); }
-  b.disabled = false;
+  setCanceling(true);
+  try {
+    await postJson("api/cpus/cancel", {index: Number(b.dataset.index), name: b.dataset.name});
+  } catch (e) {
+    setCanceling(false);
+    alert(e.message);
+    return;
+  }
+  refreshState(); // also reloads the CPU detail
 });
 
 async function refreshState() {

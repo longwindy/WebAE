@@ -916,6 +916,20 @@ def translate_item(item):
     return {**item, "z": zh, "ic": ICONS.lookup("i", n, d, l, zh)}
 
 
+def cpu_canceling(net: Network, cpu: dict) -> bool:
+    """A cancel for this CPU is waiting for OC, or OC ran it but has not reported the
+    CPU since (the report that carries "done" also carries the CPU list)."""
+    received = (net.state.status or {}).get("received") or 0
+    for cmd in net.commands.items:
+        if (cmd.get("type") == "cancel_cpu" and cmd.get("index") == cpu.get("index")
+                and cmd.get("cpu") == (cpu.get("rawName") or "")):
+            if cmd["state"] in ("queued", "sent"):
+                return True
+            if cmd["state"] == "done" and (cmd.get("finished") or 0) >= received:
+                return True
+    return False
+
+
 def cpu_summary(net: Network, cpu: dict) -> dict:
     """CPU list entry: static info plus, when busy, target, start time and detail age."""
     job = net.cpus.job(cpu)
@@ -924,7 +938,8 @@ def cpu_summary(net: Network, cpu: dict) -> dict:
         detail = job["detail"] or {}
         out.update(final=translate_item(job["final"]), finalError=job["finalError"],
                    since=job["since"], exact=job["exact"], detailAt=job["detailAt"],
-                   counts={k: len(detail.get(k) or []) for k in ("stored", "active", "pending")})
+                   counts={k: len(detail.get(k) or []) for k in ("stored", "active", "pending")},
+                   canceling=cpu_canceling(net, cpu))
     return out
 
 
