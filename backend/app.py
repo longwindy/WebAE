@@ -892,9 +892,12 @@ async def oc_items(request: Request, snap: str, seq: int, final: int = 0,
 
 LOGIN_PAGE = """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>AE 网络 · 登录</title>
+<script>try{const t=localStorage.getItem("aeweb.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}</script>
 <style>
-:root{--bg:#f4f5f7;--card:#fff;--fg:#1d2330;--muted:#6b7280;--accent:#2f6fde;--err:#c2412d;--line:#d9dde4}
-@media (prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1d2128;--fg:#e6e8eb;--muted:#9aa1ad;--accent:#6b9cf0;--err:#ef7d68;--line:#30353f}}
+:root{--bg:#f0f2f5;--card:#fbfcfd;--fg:#1d2330;--muted:#6b7280;--accent:#2f6fde;--err:#c2412d;--line:#d9dde4;color-scheme:light dark}
+:root[data-theme="light"]{color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171c;--card:#1d2128;--fg:#e6e8eb;--muted:#9aa1ad;--accent:#6b9cf0;--err:#ef7d68;--line:#30353f}}
+:root[data-theme="dark"]{--bg:#14171c;--card:#1d2128;--fg:#e6e8eb;--muted:#9aa1ad;--accent:#6b9cf0;--err:#ef7d68;--line:#30353f;color-scheme:dark}
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif}
 form{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:28px;width:min(320px,calc(100vw - 32px));box-sizing:border-box}
 h1{font-size:18px;margin:0 0 16px}input,button{width:100%;box-sizing:border-box;font:inherit;padding:9px 11px;border-radius:7px}

@@ -4,20 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AE 网络</title>
+<script>/* theme chosen in settings (light/dark), applied before the page paints */
+try { const t = localStorage.getItem("aeweb.theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}
+</script>
 <style>
 :root{
-  --bg:#f4f5f7;--card:#fff;--fg:#1d2330;--muted:#6b7280;--line:#e1e4ea;--soft:#f0f2f5;
+  --bg:#f0f2f5;--card:#fbfcfd;--fg:#1d2330;--muted:#6b7280;--line:#e1e4ea;--soft:#f0f2f5;
   --accent:#2f6fde;--ok:#1f8a5b;--warn:#b7791f;--err:#c2412d;--bar:#2f6fde;
   --act-bg:#e2f1e4;--pend-bg:#f6f0d6;
   /* tallest a scrolling panel (CPU list/detail, inventory) gets: about one screen */
   --pane-h:max(320px, calc(100vh - 200px));
 }
 @supports (height:100dvh){:root{--pane-h:max(320px, calc(100dvh - 200px))}}
-@media (prefers-color-scheme:dark){:root{
+/* dark colors: by the system setting, unless the viewer picked a theme (data-theme) */
+:root{color-scheme:light dark}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#14171c;--card:#1d2128;--fg:#e6e8eb;--muted:#9aa1ad;--line:#30353f;--soft:#252a33;
   --accent:#6b9cf0;--ok:#4cc38a;--warn:#e0a84a;--err:#ef7d68;--bar:#6b9cf0;
   --act-bg:#1f3a2b;--pend-bg:#3a3420;
 }}
+:root[data-theme="dark"]{
+  --bg:#14171c;--card:#1d2128;--fg:#e6e8eb;--muted:#9aa1ad;--line:#30353f;--soft:#252a33;
+  --accent:#6b9cf0;--ok:#4cc38a;--warn:#e0a84a;--err:#ef7d68;--bar:#6b9cf0;
+  --act-bg:#1f3a2b;--pend-bg:#3a3420;
+}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif}
@@ -72,6 +84,12 @@ dialog.settings[open]{display:flex;flex-direction:column}
   .setcat{width:auto;white-space:nowrap;border-left:0;border-bottom:3px solid transparent}
   .setcat.sel{border-bottom-color:var(--accent)}
 }
+.modes{display:flex;gap:8px}
+.modes button{display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:10px;background:none;color:var(--fg)}
+.modes button:hover{background:var(--soft)}
+.modes button.sel{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.modes svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.modes svg .fill{fill:currentColor;stroke:none}
 .packlist{display:flex;flex-direction:column;gap:6px}
 .packopt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;text-align:left;
   padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
@@ -970,8 +988,27 @@ function renderPackList() {
 // Settings: categories on the left, their items on the right. To add a setting,
 // add an item (title, desc, html) to a category, or a new category; clicks inside
 // the pane are handled through data-* attributes in the item's html.
+const THEME_KEY = "aeweb.theme";
+const THEMES = [
+  ["light", "亮色", '<circle cx="12" cy="12" r="4" class="fill"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>'],
+  ["dark", "暗色", '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" class="fill"/><path d="M16.5 3.5v3M15 5h3M20.5 8.5v2M19.5 9.5h2"/>'],
+  ["system", "跟随系统", '<circle cx="12" cy="12" r="8.5"/><path d="M18 6 6 18A8.5 8.5 0 0 1 18 6Z" class="fill"/>'],
+];
+const currentTheme = () => document.documentElement.dataset.theme || "system";
+function themeHtml() {
+  return `<div class="modes">${THEMES.map(([v, t, svg]) =>
+    `<button type="button" class="${v === currentTheme() ? "sel" : ""}" data-theme-opt="${v}" title="${t}" aria-label="${t}">
+      <svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg></button>`).join("")}</div>`;
+}
+function setTheme(theme) {
+  if (theme === "system") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = theme;
+  try { theme === "system" ? localStorage.removeItem(THEME_KEY) : localStorage.setItem(THEME_KEY, theme); } catch {}
+}
+
 const SETTINGS = [
   {id: "look", title: "个性化", items: [
+    {title: "主题", html: themeHtml},
     {title: "物品图标材质", html: packListHtml},
   ]},
 ];
@@ -992,6 +1029,8 @@ $("setNav").addEventListener("click", ev => {
   $("setPane").scrollTop = 0;
 });
 $("setPane").addEventListener("click", ev => {
+  const t = ev.target.closest("[data-theme-opt]");
+  if (t) { setTheme(t.dataset.themeOpt); renderSettings(); return; }
   const b = ev.target.closest("[data-pack]");
   if (!b) return;
   setPack(b.dataset.pack);
