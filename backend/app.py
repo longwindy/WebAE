@@ -181,7 +181,20 @@ class Icons:
     display name, icon id). Items are found by registry:meta, NBT variants by
     their Chinese name, fluids through NEI's fluid display items by name.
     GT dust piles hidden from NEI borrow the matching dust's icon.
+
+    Every texture pack shares the index (row numbers); its files are in
+    <version>/<pack>/, and a row a pack lacks falls back to the base pack.
+    Icons imported before packs existed sit in <version>/ as one pack.
     """
+
+    LEGACY_PACK = "default"
+    # shown next to each pack in the settings dialog: ME controller, LV machine hull,
+    # LV assembler, heat proof machine casing, cupronickel coil block, iron dust,
+    # nanoprocessor (HV circuit)
+    SAMPLES = ("appliedenergistics2:tile.BlockController:0", "gregtech:gt.blockmachines:11",
+               "gregtech:gt.blockmachines:211", "gregtech:gt.blockcasings:11",
+               "gregtech:gt.blockcasings5:0", "gregtech:gt.metaitem.01:2032",
+               "gregtech:gt.metaitem.03:32082")
 
     FLUID_DISPLAYS = ("gregtech:gt.GregTech_FluidDisplay", "NotEnoughItems:neiFluidDisplay")
     PILE = re.compile(r"(?:Tiny|Small|Impure|Purified) Pile of (.+)")
@@ -193,6 +206,9 @@ class Icons:
         self.fluid_by_zh: dict[str, int] = {}
         self.by_name_zh: dict[tuple[str, str], int] = {}  # same item, any meta (damage/charge)
         self.single: dict[str, int] = {}
+        self.packs: list[str] = []
+        self.base = self.default = None
+        self.legacy = False
         self.stamp = None
 
     def refresh(self) -> None:
@@ -205,11 +221,16 @@ class Icons:
         version = None
         try:
             version = current.read_text(encoding="utf-8").strip()
-            rows = json.loads((ICON_DIR / version / "index.json").read_text(encoding="utf-8"))["rows"]
+            index = json.loads((ICON_DIR / version / "index.json").read_text(encoding="utf-8"))
+            rows = index["rows"]
         except (OSError, ValueError, KeyError) as exc:
             if stamp is not None:
                 print(f"Icons not loaded: {exc}")
-            rows, version = [], None
+            rows, version, index = [], None, {}
+        self.legacy = "packs" not in index
+        self.packs = index.get("packs") or ([self.LEGACY_PACK] if version else [])
+        self.base = index.get("base") or (self.packs[0] if self.packs else None)
+        self.default = index.get("default") or self.base
         ambiguous = set()
         for name, meta, display, icon in rows:
             if icon is None:
@@ -228,7 +249,28 @@ class Icons:
                        for name, keys in keys_per_name.items() if len(keys) == 1}
         self.by_key, self.by_zh, self.fluid_by_zh, self.version = by_key, by_zh, fluid_by_zh, version
         self.by_name_zh = by_name_zh
-        print(f"Icons loaded: version {version}, {len(rows)} entries")
+        print(f"Icons loaded: version {version}, {len(rows)} entries, packs {self.packs}")
+
+    def file(self, version: str, pack: str | None, icon: int) -> Path | None:
+        """The PNG to serve; a row the pack lacks comes from the base pack."""
+        if version != self.version or not self.packs:
+            return None
+        pack = pack or self.base
+        if pack not in self.packs:
+            return None
+        for name in dict.fromkeys((pack, self.base)):
+            path = ICON_DIR / version / ("" if self.legacy else name) / f"{icon}.png"
+            if path.is_file():
+                return path
+        return None
+
+    def info(self) -> dict:
+        samples = []
+        for key in self.SAMPLES:
+            candidates = self.by_key.get(key)
+            if candidates and self.version:
+                samples.append(f"{self.version}/{candidates[0][1]}")
+        return {"packs": self.packs, "default": self.default, "samples": samples}
 
     def lookup(self, kind: str, name: str, damage: int, label: str, zh: str | None) -> str | None:
         icon = self._find(kind, name, damage, label, zh) if self.version else None
@@ -904,8 +946,9 @@ async def api_me(request: Request):
     user = current_user(request)
     if not user:
         raise HTTPException(401, "login required")
+    ICONS.refresh()
     return {"user": user, "admin": bool(ACCOUNTS.users[user].get("admin")),
-            "networks": ACCOUNTS.visible_networks(user)}
+            "networks": ACCOUNTS.visible_networks(user), "icons": ICONS.info()}
 
 
 def translate_item(item):
@@ -1104,17 +1147,22 @@ async def healthz():
     return {"ok": True}
 
 
-@app.get("/icons/{version}/{icon}.png")
-async def icon_file(version: str, icon: int):
-    # Icons are not secret and their URLs are versioned, so they skip login and
-    # can be cached for good (also by Cloudflare).
-    if not re.fullmatch(r"\d{14}", version):
-        raise HTTPException(404)
-    path = ICON_DIR / version / f"{icon}.png"
-    if not path.is_file():
+@app.get("/icons/{version}/{pack}/{icon}.png")
+async def icon_file(version: str, pack: str, icon: int):
+    # Icons are not secret and their URLs are versioned (every import writes a new
+    # version), so they skip login and can be cached for good (also by Cloudflare).
+    ICONS.refresh()
+    path = ICONS.file(version, pack, icon)
+    if not path:
         raise HTTPException(404)
     return FileResponse(path, media_type="image/png",
                         headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+
+@app.get("/icons/{version}/{icon}.png")
+async def icon_file_base(version: str, icon: int):
+    """Base pack; for pages loaded before texture packs existed."""
+    return await icon_file(version, "", icon)
 
 
 @app.get("/oc/aeweb.lua")

@@ -249,10 +249,31 @@ edit /home/aeweb.cfg
 3. 导入：NEI 会把文件导出到游戏实例目录下的 `dumps` 文件夹（和 `mods`、`config` 同级）。在仓库根目录运行：
    ```powershell
    cd backend
-   uv run python import_icons.py "<游戏实例目录>\dumps"
+   uv run python import_icons.py "<游戏实例目录>\dumps" --pack <材质包名> --base
    ```
 
-**更新整合包或加 mod 均需重新导出。**
+### 多套材质包
+
+支持导入多套材质包。
+
+1. 先按上面的步骤导入一套，加 `--base`。它是**基础材质**：其他材质包缺少的图标都会用其补全。
+2. 在游戏里换一个资源包，按第 2 步再导出一次 CSV 和 PNG，然后导入，不加 `--base`：
+   ```powershell
+   uv run python import_icons.py "<游戏实例目录>\dumps" --pack Zedtech
+   ```
+   同名的材质包再导入一次，就会覆盖原来的。
+3. 管理：
+   ```powershell
+   uv run python import_icons.py --list                  # 列出材质包
+   uv run python import_icons.py --default Original      # 没选过材质的人看到的材质，也排在列表第一位
+   uv run python import_icons.py --rename Zedtech Zed    # 改名
+   uv run python import_icons.py --remove Zedtech        # 删除
+   ```
+
+
+**更新整合包或加 mod 均需重新导出。** 先用 `--base` 重新导入基础材质，其他材质包会按物品自动重新对应；新增的物品在其他材质包里先用基础材质的图标，要补全就把那几套材质包也重新导出、导入。
+
+从旧版本升级时，已有的图标会作为名为 `default` 的材质包保留下来。用 `--base` 导入新的基础材质以后，可以用 `--remove default` 删掉它。
 
 ## 七、下单合成
 

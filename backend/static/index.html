@@ -25,7 +25,63 @@ header{position:sticky;top:0;z-index:2;background:var(--card);border-bottom:1px 
 .bar{max-width:1480px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 h1{font-size:17px;margin:0;margin-right:auto}
 #netSel{padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:var(--card);max-width:200px}
-.who{color:var(--muted);font-size:13px;white-space:nowrap}
+/* left sidebar: a strip of icons, widened with labels; on wide screens it pushes the
+   page right, on narrow ones it opens over the page */
+.side{position:fixed;left:0;top:0;bottom:0;z-index:5;width:56px;padding:8px;display:flex;flex-direction:column;gap:4px;
+  background:var(--card);border-right:1px solid var(--line);overflow:hidden;transition:width .18s}
+body.side-open .side{width:300px}
+.page{margin-left:56px;transition:margin-left .18s}
+@media (min-width:801px){body.side-open .page{margin-left:300px}}
+body:not(.ready) .side,body:not(.ready) .page{transition:none} /* no slide on page load */
+.shade{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.35)}
+@media (min-width:801px){.shade{display:none!important}}
+.sideitem{display:flex;align-items:center;gap:12px;width:100%;height:40px;padding:0 10px;border:0;border-radius:8px;
+  background:none;color:var(--fg);white-space:nowrap;text-align:left;cursor:pointer}
+.sideitem:hover{background:var(--soft)}
+.sideitem svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sideitem span{overflow:hidden;text-overflow:ellipsis}
+body:not(.side-open) .sideitem span{display:none}
+body.side-open .sideitem{font-size:15px}
+.sideitem.who{color:var(--muted);cursor:default}
+.sideitem.who:hover{background:none}
+.side form{margin:0}
+.sidefill{flex:1}
+/* settings dialog: a small page, categories on the left, their items on the right */
+dialog.settings{padding:0;width:min(780px,calc(100vw - 32px));height:min(540px,calc(100vh - 48px))}
+dialog.settings[open]{display:flex;flex-direction:column}
+.sethead{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 14px 20px;border-bottom:1px solid var(--line)}
+.sethead h3{margin:0}
+.iconbtn{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:var(--muted)}
+.iconbtn:hover{background:var(--soft);color:var(--fg)}
+.iconbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.setbody{flex:1;min-height:0;display:grid;grid-template-columns:180px minmax(0,1fr)}
+.setnav{display:flex;flex-direction:column;gap:2px;padding:10px;border-right:1px solid var(--line);background:var(--soft);overflow-y:auto}
+.setcat{display:block;width:100%;padding:8px 12px;border:0;border-left:3px solid transparent;border-radius:6px;
+  background:none;text-align:left;color:var(--muted)}
+.setcat:hover{color:var(--fg)}
+.setcat.sel{border-left-color:var(--accent);background:var(--card);color:var(--fg);font-weight:600}
+.setpane{overflow-y:auto;padding:18px 22px;outline:none}
+.setpane h4{margin:0 0 4px;font-size:16px}
+.setitem{padding:14px 0;border-top:1px solid var(--line)}
+.setitem:first-of-type{border-top:0}
+.setname{font-weight:600;margin-bottom:8px}
+.setdesc{color:var(--muted);font-size:13px;margin:-6px 0 10px}
+@media (max-width:640px){
+  .setbody{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .setnav{flex-direction:row;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto}
+  .setcat{width:auto;white-space:nowrap;border-left:0;border-bottom:3px solid transparent}
+  .setcat.sel{border-bottom-color:var(--accent)}
+}
+.packlist{display:flex;flex-direction:column;gap:6px}
+.packopt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;text-align:left;
+  padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.packopt.sel{border-color:var(--accent);background:var(--soft)}
+.packopt .radio{width:14px;height:14px;border:2px solid var(--line);border-radius:50%}
+.packopt.sel .radio{border-color:var(--accent);background:radial-gradient(var(--accent) 45%,transparent 50%)}
+.packopt .pname{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.packopt .pname small{font-weight:400;color:var(--muted);margin-left:6px}
+.packopt .samples{grid-column:2;display:flex;gap:4px;flex-wrap:wrap}
+.packopt .samples img{width:28px;height:28px;image-rendering:pixelated}
 .nonet{max-width:520px;margin:48px auto;padding:20px;text-align:center;color:var(--muted);
   background:var(--card);border:1px solid var(--line);border-radius:10px}
 h2{font-size:15px;margin:0 0 12px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
@@ -153,13 +209,20 @@ dialog label .preview{float:right;color:var(--fg);font-variant-numeric:tabular-n
 </style>
 </head>
 <body>
+<nav class="side" id="side">
+  <button type="button" class="sideitem" id="sideToggle" title="展开侧边栏" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span>收起侧边栏</span></button>
+  <button type="button" class="sideitem" id="openSettings" title="设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span>设置</span></button>
+  <div class="sidefill"></div>
+  <div class="sideitem who" id="whoBox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span id="whoami"></span></div>
+  <form method="post" action="logout"><button class="sideitem" title="退出登录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg><span>退出登录</span></button></form>
+</nav>
+<div class="shade" id="sideShade" hidden></div>
+<div class="page">
 <header><div class="bar">
   <h1>AE 网络</h1>
   <span id="statusPill" class="pill">等待数据</span>
   <span id="itemsPill" class="pill">库存：无</span>
   <select id="netSel" title="切换 AE 网络" hidden></select>
-  <span id="whoami" class="who"></span>
-  <form method="post" action="logout"><button>退出</button></form>
 </div></header>
 <div id="noNet" class="nonet" hidden>你的账号还没有加入任何 AE 网络，请联系管理员授权。</div>
 <main id="main">
@@ -215,6 +278,17 @@ dialog label .preview{float:right;color:var(--fg);font-variant-numeric:tabular-n
     </div>
   </section>
 </main>
+</div>
+<dialog id="settingsDialog" class="settings">
+  <div class="sethead">
+    <h3>设置</h3>
+    <button type="button" class="iconbtn" id="setClose" title="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="setbody">
+    <nav class="setnav" id="setNav"></nav>
+    <div class="setpane" id="setPane" tabindex="-1" autofocus></div>
+  </div>
+</dialog>
 <dialog id="orderDialog">
   <form id="orderForm" method="dialog">
     <div class="head">
@@ -336,8 +410,14 @@ function renderPower(p) {
     </div>`;
 }
 
+// ic is "<version>/<row>"; the texture pack goes in between.
+let iconPack = null;
+const iconUrl = (ic, pack = iconPack) => {
+  const [version, row] = ic.split("/");
+  return pack ? `icons/${version}/${encodeURIComponent(pack)}/${row}.png` : `icons/${ic}.png`;
+};
 const icon = (ic, cls = "") => ic
-  ? `<img class="ic ${cls}" src="icons/${ic}.png" loading="lazy" alt="">`
+  ? `<img class="ic ${cls}" src="${iconUrl(ic)}" data-ic="${esc(ic)}" loading="lazy" alt="">`
   : `<span class="ic ${cls} none"></span>`;
 // ------------------------------------------------------------ crafting CPUs
 // Left: every CPU. Right: the selected one like the in-game crafting monitor,
@@ -841,17 +921,110 @@ async function loadMe() {
   if (!res.ok) return;
   me = await res.json();
   $("whoami").textContent = me.user + (me.admin ? "（管理员）" : "");
+  $("whoBox").title = $("whoami").textContent;
   const nets = me.networks;
   $("noNet").hidden = nets.length > 0;
   $("main").hidden = !nets.length;
   $("netSel").hidden = nets.length < 2;
   $("netSel").innerHTML = nets.map(n => `<option value="${esc(n.name)}">${esc(n.name)}</option>`).join("");
+  loadPacks(me.icons);
   let want = currentNet;
   if (want == null) try { want = localStorage.getItem(NET_KEY); } catch {}
   if (!nets.some(n => n.name === want)) want = nets[0]?.name ?? null;
   if (want !== currentNet) switchNet(want);
   else if (want) $("netSel").value = want;
 }
+
+// Texture packs: each viewer picks one in the settings dialog, kept in this
+// browser for every network. A choice applies at once.
+const PACK_KEY = "aeweb.pack";
+let packInfo = null;
+function loadPacks(info) {
+  packInfo = info || {packs: []};
+  const packs = packInfo.packs || [];
+  let want = iconPack;
+  if (want == null) try { want = localStorage.getItem(PACK_KEY); } catch {}
+  if (!packs.includes(want)) want = packInfo.default ?? packs[0] ?? null;
+  if (want !== iconPack) setPack(want);
+  renderPackList();
+}
+function setPack(pack) {
+  iconPack = pack;
+  document.querySelectorAll("img[data-ic]").forEach(img => { img.src = iconUrl(img.dataset.ic); });
+  renderPackList();
+}
+function packListHtml() {
+  const packs = packInfo?.packs || [];
+  return !packs.length ? '<div class="note">还没有导入图标。</div>'
+    : `<div class="packlist">${packs.map(p => `<button type="button" class="packopt${p === iconPack ? " sel" : ""}" data-pack="${esc(p)}">
+        <span class="radio"></span>
+        <span class="pname">${esc(p)}</span>
+        <span class="samples">${(packInfo.samples || []).map(ic =>
+          `<img src="${iconUrl(ic, p)}" alt="" loading="lazy">`).join("")}</span>
+      </button>`).join("")}</div>`;
+}
+function renderPackList() {
+  if ($("settingsDialog").open) renderSettings();
+}
+
+// Settings: categories on the left, their items on the right. To add a setting,
+// add an item (title, desc, html) to a category, or a new category; clicks inside
+// the pane are handled through data-* attributes in the item's html.
+const SETTINGS = [
+  {id: "look", title: "个性化", items: [
+    {title: "物品图标材质", html: packListHtml},
+  ]},
+];
+let settingsCat = SETTINGS[0].id;
+function renderSettings() {
+  const cat = SETTINGS.find(c => c.id === settingsCat) || SETTINGS[0];
+  $("setNav").innerHTML = SETTINGS.map(c =>
+    `<button type="button" class="setcat${c === cat ? " sel" : ""}" data-cat="${c.id}">${esc(c.title)}</button>`).join("");
+  $("setPane").innerHTML = `<h4>${esc(cat.title)}</h4>` + cat.items.map(it => `<div class="setitem">
+      <div class="setname">${esc(it.title)}</div>${it.desc ? `<div class="setdesc">${esc(it.desc)}</div>` : ""}
+      ${it.html()}</div>`).join("");
+}
+$("setNav").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-cat]");
+  if (!b) return;
+  settingsCat = b.dataset.cat;
+  renderSettings();
+  $("setPane").scrollTop = 0;
+});
+$("setPane").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-pack]");
+  if (!b) return;
+  setPack(b.dataset.pack);
+  try { localStorage.setItem(PACK_KEY, iconPack); } catch {}
+});
+$("setClose").addEventListener("click", () => $("settingsDialog").close());
+$("settingsDialog").addEventListener("click", ev => {  // a click on the backdrop closes
+  if (ev.target === $("settingsDialog")) $("settingsDialog").close();
+});
+
+// Sidebar: collapsed to icons by default; open/closed is remembered on wide screens.
+// When the page width changes, the inventory grid re-counts its columns (resize).
+const SIDE_KEY = "aeweb.side";
+const wide = () => matchMedia("(min-width:801px)").matches;
+function setSide(open, remember = true) {
+  document.body.classList.toggle("side-open", open);
+  $("sideToggle").title = open ? "收起侧边栏" : "展开侧边栏";
+  $("sideToggle").setAttribute("aria-expanded", String(open));
+  $("sideShade").hidden = !open || wide();
+  if (remember && wide()) try { localStorage.setItem(SIDE_KEY, open ? "open" : "closed"); } catch {}
+}
+try { if (wide() && localStorage.getItem(SIDE_KEY) === "open") setSide(true, false); } catch {}
+requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add("ready")));
+$("sideToggle").addEventListener("click", () => setSide(!document.body.classList.contains("side-open")));
+$("sideShade").addEventListener("click", () => setSide(false, false));
+document.querySelector(".page").addEventListener("transitionend", ev => {
+  if (ev.propertyName === "margin-left") window.dispatchEvent(new Event("resize"));
+});
+$("openSettings").addEventListener("click", () => {
+  if (!wide()) setSide(false, false);
+  renderSettings();
+  $("settingsDialog").showModal();
+});
 
 function switchNet(id) {
   currentNet = id;
