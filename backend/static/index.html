@@ -219,7 +219,12 @@ button.working:disabled{opacity:.8}
 .ocard .meta{grid-column:1 / -1;color:var(--muted);font-size:12px;overflow-wrap:anywhere;margin-top:2px}
 dialog{border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);
   padding:20px;width:min(420px,calc(100vw - 32px))}
-dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog{box-shadow:0 12px 40px rgba(0,0,0,.18)}
+/* frosted backdrop: the page behind blurs and dims (::backdrop does not reliably see the
+   theme variables, so the dark tint is spelled out per theme) */
+dialog::backdrop{background:rgba(20,24,32,.18);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+:root[data-theme="dark"] dialog::backdrop{background:rgba(0,0,0,.4)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) dialog::backdrop{background:rgba(0,0,0,.4)}}
 dialog h3{margin:0 0 4px;font-size:16px}
 dialog .reg{margin-bottom:12px}
 dialog label{display:block;margin:12px 0 4px;color:var(--muted);font-size:13px}
@@ -1042,9 +1047,68 @@ $("setPane").addEventListener("click", ev => {
   setPack(b.dataset.pack);
   try { localStorage.setItem(PACK_KEY, iconPack); } catch {}
 });
-$("setClose").addEventListener("click", () => $("settingsDialog").close());
+// Dialogs that grow out of the button that opened them and shrink back into it on close,
+// like an iOS app opening: one uniform scale from the button's box (text never squashes),
+// a quick fade at the start, and the frosted backdrop fading with it.
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+function zoomFrames(dlg, from) {
+  const d = dlg.getBoundingClientRect();
+  const onScreen = from && from.width > 0 && from.right > 0 && from.left < innerWidth
+    && from.bottom > 0 && from.top < innerHeight;
+  if (!onScreen) return { transform: "scale(.85)" };  // button out of sight: grow in place
+  const dx = from.left + from.width / 2 - (d.left + d.width / 2);
+  const dy = from.top + from.height / 2 - (d.top + d.height / 2);
+  const k = Math.max(from.width / d.width, from.height / d.height, .05);
+  return { transform: `translate(${dx}px, ${dy}px) scale(${k})` };
+}
+const zooms = new WeakMap();  // dialog -> its running animations
+function stopZoom(dlg) {
+  (zooms.get(dlg) || []).forEach(a => a.cancel());
+  zooms.delete(dlg);
+}
+function animateZoom(dlg, frames, backdrop, opts) {
+  const list = [dlg.animate(frames, opts)];
+  try {
+    list.push(dlg.animate({ opacity: backdrop }, { ...opts, pseudoElement: "::backdrop" }));
+  } catch {}  // no backdrop animation in this browser: it just appears
+  zooms.set(dlg, list);
+  return list[0];
+}
+function zoomOpen(dlg, from) {
+  stopZoom(dlg);
+  delete dlg.dataset.closing;
+  if (!dlg.open) dlg.showModal();
+  if (reduceMotion.matches) return;
+  const start = zoomFrames(dlg, from);
+  const opts = { duration: 204, easing: "cubic-bezier(.32,.72,0,1)" };
+  animateZoom(dlg, [{ ...start, opacity: 0 }, { opacity: 1, offset: .3 }, { transform: "none", opacity: 1 }],
+    [0, 1], opts);
+}
+function zoomClose(dlg, btn) {
+  if (!dlg.open || dlg.dataset.closing) return;
+  if (reduceMotion.matches) { dlg.close(); return; }
+  const cs = getComputedStyle(dlg);  // start from where an unfinished opening got to
+  const now = { transform: cs.transform, opacity: cs.opacity };
+  stopZoom(dlg);
+  dlg.dataset.closing = "1";
+  const end = zoomFrames(dlg, btn && btn.getBoundingClientRect());
+  const opts = { duration: 144, easing: "cubic-bezier(.4,0,.7,.2)", fill: "forwards" };
+  animateZoom(dlg, [now, { opacity: now.opacity, offset: .6 }, { ...end, opacity: 0 }],
+    [1, 0], opts).finished.then(() => dlg.close(), () => {});  // canceled: reopened meanwhile
+}
+// grow from the gear itself, not the whole (wide, when the sidebar is open) button row
+const settingsIcon = () => $("openSettings").querySelector("svg");
+$("settingsDialog").addEventListener("close", ev => {
+  delete ev.target.dataset.closing;
+  stopZoom(ev.target);  // drop the held last frame so the next open starts clean
+});
+$("setClose").addEventListener("click", () => zoomClose($("settingsDialog"), settingsIcon()));
 $("settingsDialog").addEventListener("click", ev => {  // a click on the backdrop closes
-  if (ev.target === $("settingsDialog")) $("settingsDialog").close();
+  if (ev.target === $("settingsDialog")) zoomClose($("settingsDialog"), settingsIcon());
+});
+$("settingsDialog").addEventListener("cancel", ev => {  // Esc: shrink back too
+  ev.preventDefault();
+  zoomClose($("settingsDialog"), settingsIcon());
 });
 
 // Sidebar: collapsed to icons by default; open/closed is remembered on wide screens.
@@ -1065,10 +1129,11 @@ $("sideShade").addEventListener("click", () => setSide(false, false));
 document.querySelector(".page").addEventListener("transitionend", ev => {
   if (ev.propertyName === "margin-left") window.dispatchEvent(new Event("resize"));
 });
-$("openSettings").addEventListener("click", () => {
+$("openSettings").addEventListener("click", ev => {
+  const from = settingsIcon().getBoundingClientRect();  // before the sidebar moves away
   if (!wide()) setSide(false, false);
   renderSettings();
-  $("settingsDialog").showModal();
+  zoomOpen($("settingsDialog"), from);
 });
 
 function switchNet(id) {
