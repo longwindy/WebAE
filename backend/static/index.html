@@ -179,7 +179,7 @@ button:disabled{opacity:.45;cursor:default}
 @media (max-width:760px){.cpuwrap{grid-template-columns:1fr}.cpulist{max-height:300px}}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .tools input{flex:1 1 220px;min-width:0;padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:transparent}
-.tools select{padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--card)}
+.tools .ddbtn{padding:6px 10px;background:var(--card)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:6px}
 .card{display:flex;gap:8px;padding:6px;border:1px solid var(--line);border-radius:8px;min-width:0;background:var(--card)}
 /* every card is the same height whatever its name, count or column width: the name keeps two
@@ -206,11 +206,6 @@ button:disabled{opacity:.45;cursor:default}
 .slot .mark.fluid{background:var(--muted)}
 .craftable{cursor:pointer}
 .card.craftable:hover,.slot.craftable:hover{border-color:var(--accent)}
-@media (max-width:480px){
-  .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
-  .card{gap:8px;padding:6px}
-  .card .nm{font-size:13px}
-}
 .label{overflow-wrap:anywhere}
 .reg{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
 .tag{font-size:11px;padding:0 6px;border-radius:4px;background:var(--soft);color:var(--muted);margin-left:6px}
@@ -235,7 +230,8 @@ button.working:disabled{opacity:.8}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
 .orders{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
-.orders .empty{grid-column:1 / -1}
+.orders .empty,.omore{grid-column:1 / -1}
+.omore{background:none;color:var(--accent);border-style:dashed}
 .ocard{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;min-width:0;
   padding:8px 10px;border:1px solid var(--line);border-left-width:3px;border-radius:8px;background:var(--card)}
 .ocard.ok{border-left-color:var(--ok)}.ocard.warn{border-left-color:var(--warn)}.ocard.err{border-left-color:var(--err)}
@@ -261,6 +257,76 @@ dialog label .preview{float:right;color:var(--fg);font-variant-numeric:tabular-n
 .note{color:var(--muted);font-size:12px;margin:12px 0 0}
 .err-text{color:var(--err);font-size:13px;margin:10px 0 0}
 .dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+/* phones: no icon strip, the whole width goes to the page; the sidebar slides in over
+   it from the menu button in the top bar */
+.menubtn{display:none;margin:-4px 0 -4px -6px}
+@media (max-width:640px){
+  .menubtn{display:grid}
+  .side{width:300px;transform:translateX(-100%);transition:transform .2s}
+  body.side-open .side{transform:none}
+  .page,body.side-open .page{margin-left:0}
+  .bar{padding:8px 10px;gap:8px}
+  main{padding:8px;gap:10px}
+  section{padding:10px}
+  .pager{gap:6px;font-size:12px}
+  .pager button{white-space:nowrap;padding:5px 10px}
+  /* CPU list: a drop-down under the selected CPU (the desktop shows the list beside the detail) */
+  .cpupick{position:relative}
+  .cpucur:not([hidden]){display:grid;position:relative;padding-right:34px}
+  .cpucur .chev{position:absolute;right:10px;top:50%;width:18px;height:18px;margin-top:-9px;fill:none;stroke:var(--muted);
+    stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+  .cpupick.open .cpucur{border-color:var(--accent)}
+  .cpupick.open .cpucur.busy{border-left-color:var(--ok)}
+  .cpupick.open .chev{transform:rotate(180deg)}
+  .cpupick .cpulist{display:none;position:absolute;z-index:3;left:0;right:0;top:calc(100% + 4px);max-height:min(60vh,480px);
+    padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--card);box-shadow:0 8px 28px rgba(0,0,0,.16);
+    overscroll-behavior:contain}
+  .cpupick.open .cpulist{display:flex;animation:drop .15s ease-out}
+  .cgrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  /* cards: two a row */
+  .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px}
+  .card{gap:6px;padding:5px}
+  .card .pic{flex-basis:30%;max-width:44px}
+  .card .nm,.card .cnt{font-size:12px}
+  /* tall cards: three a row, icon on top, a dot for craftable */
+  .grid.tall{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
+  .tall .card{flex-direction:column;gap:2px;padding:5px 4px 4px}
+  .tall .card .pic{flex:none;width:32px;max-width:none;align-self:center;background:none}
+  .tall .card .pic .ic{width:100%;height:100%}
+  .tall .card .body{gap:2px}
+  .tall .card .nm{text-align:center}
+  .tall .card .foot{justify-content:center;gap:5px}
+  .tall .card .foot .tag{display:none}
+  .tall .card .foot .tag.can{display:block;font-size:0;width:7px;height:7px;padding:0;border-radius:50%;background:var(--accent)}
+}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}}
+/* page-styled drop-down (dropdown() in the script) */
+.dd{position:relative}
+.ddbtn{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.ddbtn svg{width:15px;height:15px;margin-right:-3px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;
+  stroke-linejoin:round;transition:transform .15s}
+.dd.open .ddbtn{border-color:var(--accent)}
+.dd.open .ddbtn svg{transform:rotate(180deg)}
+.ddmenu{display:none;position:absolute;z-index:3;left:0;top:calc(100% + 4px);min-width:100%;padding:4px;
+  border:1px solid var(--line);border-radius:10px;background:var(--card);box-shadow:0 8px 28px rgba(0,0,0,.16)}
+.dd.flip .ddmenu{left:auto;right:0}
+.dd.open .ddmenu{display:flex;flex-direction:column;gap:2px;animation:drop .15s ease-out}
+.ddopt{display:flex;align-items:center;gap:8px;width:100%;padding:7px 28px 7px 10px;border:0;border-radius:6px;
+  background:none;text-align:left;white-space:nowrap;position:relative}
+.ddopt:hover{background:var(--soft)}
+.ddopt.sel{color:var(--accent);font-weight:600}
+.ddopt.sel::after{content:"";position:absolute;right:11px;top:50%;width:5px;height:9px;margin-top:-6px;
+  border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.tip{position:fixed;z-index:6;max-width:min(260px,calc(100vw - 16px));padding:7px 10px;border:1px solid var(--line);
+  border-radius:8px;background:var(--card);box-shadow:0 6px 20px rgba(0,0,0,.18);font-size:12px;line-height:1.5;
+  font-variant-numeric:tabular-nums;pointer-events:none;animation:drop .12s ease-out}
+.tip b{display:block;font-size:13px;overflow-wrap:anywhere}
+.tip span{display:block}
+.tip .sub{color:var(--muted)}
+.tip::after{content:"";position:absolute;left:var(--ax);bottom:-5px;width:8px;height:8px;margin-left:-5px;
+  background:var(--card);border:solid var(--line);border-width:0 1px 1px 0;transform:rotate(45deg)}
+.tip.below::after{bottom:auto;top:-5px;border-width:1px 0 0 1px}
+@media (min-width:641px){.cpucur{display:none!important}}
 </style>
 </head>
 <body>
@@ -272,8 +338,10 @@ dialog label .preview{float:right;color:var(--fg);font-variant-numeric:tabular-n
   <form method="post" action="logout"><button class="sideitem" title="退出登录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg><span>退出登录</span></button></form>
 </nav>
 <div class="shade" id="sideShade" hidden></div>
+<div class="tip" id="tip" role="tooltip" hidden></div>
 <div class="page">
 <header><div class="bar">
+  <button type="button" class="iconbtn menubtn" id="menuBtn" title="菜单" aria-label="菜单"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <h1>AE 网络</h1>
   <span id="statusPill" class="pill">等待数据</span>
   <span id="itemsPill" class="pill">库存：无</span>
@@ -288,7 +356,10 @@ dialog label .preview{float:right;color:var(--fg);font-variant-numeric:tabular-n
   <section>
     <h2>合成 CPU <small id="cpuSummary"></small></h2>
     <div class="cpuwrap">
-      <div id="cpuList" class="cpulist"><div class="empty">没有合成 CPU</div></div>
+      <div class="cpupick" id="cpuPick">
+        <button type="button" class="cpuitem cpucur" id="cpuCur" aria-haspopup="listbox" aria-expanded="false" hidden></button>
+        <div id="cpuList" class="cpulist"><div class="empty">没有合成 CPU</div></div>
+      </div>
       <div class="cpudetail">
         <div class="cdhead">
           <div class="target" id="cdTarget"></div>
@@ -300,7 +371,7 @@ dialog label .preview{float:right;color:var(--fg);font-variant-numeric:tabular-n
         </div>
         <div id="cdScroll" class="cdscroll">
           <div id="cdGrid" class="cgrid"></div>
-          <div id="cdEmpty" class="empty">选择左侧的 CPU 查看详情</div>
+          <div id="cdEmpty" class="empty">选择一个 CPU 查看详情</div>
         </div>
       </div>
     </div>
@@ -313,15 +384,18 @@ dialog label .preview{float:right;color:var(--fg);font-variant-numeric:tabular-n
     <h2>库存 <small id="itemsMeta"></small></h2>
     <div class="tools">
       <input id="q" type="search" placeholder="搜索库存...">
-      <select id="kind">
-        <option value="all">全部</option><option value="i">物品</option>
-        <option value="f">流体</option><option value="c">可合成</option>
-      </select>
-      <select id="sort">
-        <option value="size:desc">数量 多→少</option><option value="size:asc">数量 少→多</option>
-        <option value="name:asc">名称 A→Z</option>
-      </select>
-      <button id="viewToggle" type="button"></button>
+      <div class="dd" id="kindDd">
+        <button type="button" class="ddbtn" aria-haspopup="listbox" aria-expanded="false"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="ddmenu" role="listbox"></div>
+      </div>
+      <div class="dd" id="sortDd">
+        <button type="button" class="ddbtn" aria-haspopup="listbox" aria-expanded="false"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="ddmenu" role="listbox"></div>
+      </div>
+      <div class="dd" id="viewDd">
+        <button type="button" class="ddbtn" aria-haspopup="listbox" aria-expanded="false"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="ddmenu" role="listbox"></div>
+      </div>
     </div>
     <div id="invBox" class="invbox">
       <div id="rows" class="grid"></div>
@@ -381,10 +455,11 @@ dialog label .preview{float:right;color:var(--fg);font-variant-numeric:tabular-n
 <script>
 // Page size is a whole number of grid rows (about the view's target count), so
 // every page but the last ends on a full row; it follows the column count.
-const PAGE_TARGET = {cards: 240, compact: 480};
+const PAGE_TARGET = {cards: 240, tall: 240, compact: 480};
 const PAGE_MAX = 500; // backend limit
 let pageSize = PAGE_TARGET.cards;
 const $ = id => document.getElementById(id);
+const phone = () => matchMedia("(max-width:640px)").matches;
 const full = new Intl.NumberFormat("en-US");
 
 // Port of AE2's ReadableNumberConverter (toWideReadableForm, the terminal's
@@ -459,6 +534,35 @@ async function postJson(path, body) {
 
 function pill(el, text, cls) { el.textContent = text; el.className = "pill " + cls; }
 
+// A drop-down in the page's own style (a <select>'s menu is drawn by the browser).
+// root holds a .ddbtn and a .ddmenu; set() fills it with [{v, label}] and the current value.
+function dropdown(root, onPick) {
+  const btn = root.querySelector(".ddbtn"), menu = root.querySelector(".ddmenu");
+  let value = null;
+  const open = on => {
+    root.classList.toggle("open", on);
+    btn.setAttribute("aria-expanded", String(on));
+    root.classList.remove("flip"); // opens rightwards from the button, leftwards if it would stick out of its row
+    if (on && menu.getBoundingClientRect().right > Math.min(root.parentElement.getBoundingClientRect().right,
+      document.documentElement.clientWidth)) root.classList.add("flip");
+  };
+  btn.addEventListener("click", () => open(!root.classList.contains("open")));
+  menu.addEventListener("click", ev => {
+    const o = ev.target.closest("[data-v]");
+    if (!o) return;
+    open(false);
+    if (o.dataset.v !== value) onPick(o.dataset.v);
+  });
+  document.addEventListener("click", ev => { if (!root.contains(ev.target)) open(false); });
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape") open(false); });
+  return {get value() { return value; }, set(options, v) {
+    value = v;
+    btn.querySelector("span").textContent = (options.find(o => o.v === v) || options[0]).label;
+    menu.innerHTML = options.map(o => `<button type="button" class="ddopt${o.v === v ? " sel" : ""}" role="option"
+      aria-selected="${o.v === v}" data-v="${esc(o.v)}">${esc(o.label)}</button>`).join("");
+  }};
+}
+
 function renderPower(p) {
   if (!p) return;
   const pct = p.max > 0 ? Math.min(100, p.stored / p.max * 100) : 0;
@@ -487,7 +591,7 @@ const icon = (ic, cls = "") => ic
 // one cell per item with its stored / crafting / scheduled amounts.
 
 const cpuKey = () => "aeweb.cpu." + currentNet; // remembered per network
-let selectedCpu = null, cpuDetailTimer = null, clockOffset = 0;
+let selectedCpu = null, cpuDetailTimer = null, clockOffset = 0, cpuRows = [];
 
 const hms = s => {
   s = Math.max(0, Math.floor(s));
@@ -515,6 +619,10 @@ function targetHtml(c) {
     ? '<span class="meta">目标未知（CPU 里没有合成监控器）</span>' : '<span class="meta">目标未知</span>';
 }
 
+const cpuItemInner = c => `<span class="nm" title="${esc(c.name)}">${esc(c.name)}</span>
+      ${c.busy && c.final ? `<span class="tgt">${icon(c.final.ic, "s")}× ${num(c.final.s)}</span>` : "<span></span>"}
+      <span class="meta">${bytes(c.storage)} · 并行处理单元 ${c.coprocessors} · ${c.busy ? sinceSpan(c) : "空闲"}</span>`;
+
 function renderCpuList(cpus) {
   cpus = cpus || [];
   const busy = cpus.filter(c => c.busy).length;
@@ -523,18 +631,22 @@ function renderCpuList(cpus) {
   const sorted = [...cpus].sort((a, b) => (b.busy - a.busy) || (a.index - b.index));
   $("cpuList").innerHTML = sorted.length ? sorted.map(c => `
     <button type="button" class="cpuitem${c.busy ? " busy" : ""}${c.index === selectedCpu ? " sel" : ""}" data-cpu="${c.index}">
-      <span class="nm" title="${esc(c.name)}">${esc(c.name)}</span>
-      ${c.busy && c.final ? `<span class="tgt">${icon(c.final.ic, "s")}× ${num(c.final.s)}</span>` : "<span></span>"}
-      <span class="meta">${bytes(c.storage)} · 并行处理单元 ${c.coprocessors} · ${c.busy ? sinceSpan(c) : "空闲"}</span>
-    </button>`).join("") : `<div class="empty">没有合成 CPU</div>`;
+      ${cpuItemInner(c)}</button>`).join("") : `<div class="empty">没有合成 CPU</div>`;
+  // phones: the list is a drop-down under a button that shows the selected CPU
+  const cur = cpus.find(c => c.index === selectedCpu), btn = $("cpuCur");
+  btn.hidden = !cur;
+  if (cur) {
+    btn.className = "cpuitem cpucur" + (cur.busy ? " busy" : "");
+    btn.innerHTML = cpuItemInner(cur) + '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  }
   tickClocks();
 }
 
-function cellHtml(r) {
+function cellHtml(r, i) {
   const tip = [shownName(r), otherName(r), `${r.n}:${r.d}`,
     r.s ? `现存：${exact(r.s)}` : null, r.a ? `正在合成：${exact(r.a)}` : null, r.p ? `计划合成：${exact(r.p)}` : null]
     .filter(Boolean).map(s => esc(s)).join("&#10;");
-  return `<div class="ccell${r.a > 0 ? " active" : r.p > 0 ? " pending" : ""}" title="${tip}">
+  return `<div class="ccell${r.a > 0 ? " active" : r.p > 0 ? " pending" : ""}" data-i="${i}" title="${tip}">
     <div class="txt"><div class="nm">${nameHtml(r)}</div>
       ${r.s ? `<div class="ln">现存 ${num(r.s)}</div>` : ""}${r.a ? `<div class="ln act">正在合成 ${num(r.a)}</div>` : ""}
       ${r.p ? `<div class="ln">计划合成 ${num(r.p)}</div>` : ""}</div>${icon(r.ic)}</div>`;
@@ -555,7 +667,9 @@ async function loadCpuDetail() {
   cancel.hidden = !c.busy || !isOwner(); // only owners may stop a CPU job
   Object.assign(cancel.dataset, {index: c.index, name: c.rawName || "", label: c.name});
   setCanceling(c.canceling);
+  cpuRows = d.rows;
   $("cdGrid").innerHTML = d.rows.map(cellHtml).join("");
+  dropStaleTip();
   const empty = !c.busy ? "这个 CPU 当前空闲" : !c.detailAt ? "等待 OC 读取详情"
     : !d.rows.length ? (d.total ? "没有匹配的物品" : "CPU 里没有物品") : "";
   $("cdEmpty").textContent = empty;
@@ -563,9 +677,17 @@ async function loadCpuDetail() {
   tickClocks();
 }
 
+function setCpuPick(open) {
+  $("cpuPick").classList.toggle("open", open);
+  $("cpuCur").setAttribute("aria-expanded", String(open));
+}
+$("cpuCur").addEventListener("click", () => setCpuPick(!$("cpuPick").classList.contains("open")));
+document.addEventListener("click", ev => { if (!ev.target.closest("#cpuPick")) setCpuPick(false); });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") setCpuPick(false); });
 $("cpuList").addEventListener("click", ev => {
   const b = ev.target.closest("[data-cpu]");
   if (!b) return;
+  setCpuPick(false);
   selectedCpu = Number(b.dataset.cpu);
   try { localStorage.setItem(cpuKey(), String(selectedCpu)); } catch {}
   $("cdQ").value = "";
@@ -636,8 +758,27 @@ async function refreshState() {
 // ------------------------------------------------------------ inventory grid
 
 const VIEW_KEY = "aeweb.view";
-let compact = false;
-try { compact = localStorage.getItem(VIEW_KEY) === "compact"; } catch {}
+// cards: icon beside the name (2 a row on phones); tall: icon above it, 3 a row, phones only;
+// compact: icon slots. The choice is kept; a phone's "tall" shows as cards on a wide screen.
+let view = "cards";
+try { view = localStorage.getItem(VIEW_KEY) || "cards"; } catch {}
+const shownView = () => view === "tall" && !phone() ? "cards" : (PAGE_TARGET[view] ? view : "cards");
+const KINDS = [{v: "all", label: "全部"}, {v: "i", label: "物品"}, {v: "f", label: "流体"}, {v: "c", label: "可合成"}];
+const SORTS = [{v: "size:desc", label: "数量 多→少"}, {v: "size:asc", label: "数量 少→多"}, {v: "name:asc", label: "名称 A→Z"}];
+const kindMenu = dropdown($("kindDd"), v => { kindMenu.set(KINDS, v); requery(); });
+kindMenu.set(KINDS, "all");
+const sortMenu = dropdown($("sortDd"), v => {
+  sortMenu.set(SORTS, v);
+  try { localStorage.setItem(SORT_KEY, v); } catch {}
+  requery();
+});
+const viewMenu = dropdown($("viewDd"), v => {
+  view = v;
+  resetInvScroll = true;
+  try { localStorage.setItem(VIEW_KEY, v); } catch {}
+  applyView();
+  loadItems();
+});
 
 // A renamed item (anvil) shows its new name in italics, like in game; the tooltip and
 // the order dialog still give the item's own name.
@@ -673,8 +814,11 @@ function slotHtml(r, i) {
 }
 
 function applyView() {
-  $("rows").className = compact ? "grid compact" : "grid";
-  $("viewToggle").textContent = compact ? "卡片视图" : "紧凑视图";
+  const v = shownView();
+  $("rows").className = v === "cards" ? "grid" : "grid " + v;
+  viewMenu.set(phone()
+    ? [{v: "cards", label: "横排 2 列"}, {v: "tall", label: "竖排 3 列"}, {v: "compact", label: "紧凑视图"}]
+    : [{v: "cards", label: "卡片视图"}, {v: "compact", label: "紧凑视图"}], v);
 }
 
 function gridColumns() {
@@ -683,40 +827,39 @@ function gridColumns() {
 
 function computePageSize() {
   const cols = gridColumns();
-  const target = compact ? PAGE_TARGET.compact : PAGE_TARGET.cards;
+  const target = PAGE_TARGET[shownView()];
   const rows = Math.max(1, Math.min(Math.round(target / cols), Math.floor(PAGE_MAX / cols)));
   return cols * rows;
 }
 
-$("viewToggle").addEventListener("click", () => {
-  compact = !compact;
-  resetInvScroll = true;
-  try { localStorage.setItem(VIEW_KEY, compact ? "compact" : "cards"); } catch {}
-  applyView();
-  loadItems();
-});
 applyView();
 
 let resizeTimer = null;
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { if (computePageSize() !== pageSize) loadItems(); }, 200);
+  resizeTimer = setTimeout(() => {
+    const before = $("rows").className;
+    applyView(); // crossing the phone width changes the menu, and maybe the view
+    renderOrders(...ordersShown);
+    if ($("rows").className !== before || computePageSize() !== pageSize) loadItems();
+  }, 200);
 });
 
 let resetInvScroll = false;
 async function loadItems() {
-  const [sort, order] = $("sort").value.split(":");
+  const [sort, order] = (sortMenu.value || SORTS[0].v).split(":");
   pageSize = computePageSize();
   offset = Math.floor(offset / pageSize) * pageSize; // keep the page that held the first item
   if (!currentNet) return;
   const net = currentNet;
-  const qs = new URLSearchParams({q: $("q").value, kind: $("kind").value, sort, order, offset, limit: pageSize});
+  const qs = new URLSearchParams({q: $("q").value, kind: kindMenu.value, sort, order, offset, limit: pageSize});
   let data;
   try { data = await api("api/items?" + qs); } catch { return; }
   if (net !== currentNet) return;
   total = data.total;
   currentRows = data.rows;
-  $("rows").innerHTML = data.rows.map(compact ? slotHtml : cardHtml).join("");
+  $("rows").innerHTML = data.rows.map(shownView() === "compact" ? slotHtml : cardHtml).join("");
+  dropStaleTip();
   $("itemsEmpty").hidden = data.rows.length > 0;
   if (resetInvScroll) { $("invBox").scrollTop = 0; resetInvScroll = false; }
   const pages = Math.max(1, Math.ceil(total / pageSize));
@@ -757,12 +900,17 @@ function orderFooter(o) {
   return esc(reasonText(o));
 }
 
+// Phones show the newest few orders, with a button for the rest.
+const ORDERS_PHONE = 3;
+let ordersAll = false, ordersShown = [[], 0];
 function renderOrders(orders, now) {
+  ordersShown = [orders, now];
   if (!orders || !orders.length) {
     $("orders").innerHTML = '<div class="empty">还没有订单</div>';
     return;
   }
-  $("orders").innerHTML = orders.map(o => {
+  const cut = phone() && orders.length > ORDERS_PHONE + 1;
+  $("orders").innerHTML = (cut && !ordersAll ? orders.slice(0, ORDERS_PHONE) : orders).map(o => {
     const [label, pill, edge] = ORDER_STATES[o.state] || [o.state, "", ""];
     const foot = orderFooter(o);
     return `<div class="ocard ${edge}">
@@ -774,7 +922,7 @@ function renderOrders(orders, now) {
         ? `<button class="small" data-withdraw="${esc(o.id)}">撤回</button>` : "<span></span>"}
       <div class="meta">${o.user ? esc(o.user) + " · " : ""}${ago(now - o.created)}下单${foot ? " · " + foot : ""}</div>
     </div>`;
-  }).join("");
+  }).join("") + (cut ? `<button type="button" class="omore" id="ordersMore">${ordersAll ? "收起" : `显示全部（共 ${orders.length} 条）`}</button>` : "");
   tickClocks();
 }
 
@@ -906,8 +1054,68 @@ $("orderForm").addEventListener("submit", async (ev) => {
 });
 
 $("rows").addEventListener("click", (ev) => {
-  const el = ev.target.closest(".craftable");
-  if (el) openOrder(currentRows[Number(el.dataset.i)]);
+  const el = ev.target.closest("[data-i]");
+  if (!el) return;
+  const r = currentRows[Number(el.dataset.i)];
+  if (clickable(r)) openOrder(r); // the order dialog names the item already
+  else if (touch()) showTip(el, itemTip);
+});
+const itemTip = i => {
+  const r = currentRows[i];
+  return r && tipName(r) + `<span>${exact(r.s)}${r.k === "f" ? " L" : ""}</span>`
+    + (r.c ? '<span class="sub">可合成（你在这个网络里只能查看）</span>' : r.k === "f" ? '<span class="sub">流体</span>' : "");
+};
+const cellTip = i => {
+  const r = cpuRows[i];
+  return r && tipName(r) + (r.s ? `<span>现存 ${exact(r.s)}</span>` : "") + (r.a ? `<span>正在合成 ${exact(r.a)}</span>` : "")
+    + (r.p ? `<span>计划合成 ${exact(r.p)}</span>` : "");
+};
+$("cdGrid").addEventListener("click", (ev) => {
+  const el = ev.target.closest("[data-i]");
+  if (el && touch()) showTip(el, cellTip);
+});
+
+// Touch screens have no hover tooltips, so a tap shows the same facts in a bubble over
+// the item; tapping it again, anywhere else, or scrolling puts it away. The CPU detail
+// re-renders every few seconds: the bubble then moves to the new cell and its numbers.
+const touch = () => matchMedia("(hover:none)").matches;
+const tipName = r => `<b>${nameHtml(r)}</b>${otherName(r) ? `<span class="sub">${esc(otherName(r))}</span>` : ""}`;
+let tipFor = null, tipGrid = null, tipMake = null;
+function hideTip() { $("tip").hidden = true; tipFor = tipGrid = tipMake = null; }
+function dropStaleTip() { // its grid was re-rendered: follow the same slot, or go away
+  if (!tipFor || tipFor.isConnected) return;
+  const el = tipGrid.querySelector(`[data-i="${tipFor.dataset.i}"]`), make = tipMake;
+  hideTip();
+  if (el) placeTip(el, make);
+}
+function showTip(el, make) {
+  if (tipFor === el) return hideTip();
+  placeTip(el, make);
+}
+function placeTip(el, make) {
+  const html = make(Number(el.dataset.i));
+  if (!html) return hideTip();
+  const t = $("tip");
+  t.innerHTML = html;
+  t.hidden = false;
+  tipFor = el;
+  tipGrid = el.parentElement;
+  tipMake = make;
+  const r = el.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
+  const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), document.documentElement.clientWidth - w - 8);
+  const above = r.top - h - 10 >= 8;
+  t.style.left = left + "px";
+  t.style.top = (above ? r.top - h - 8 : r.bottom + 8) + "px";
+  t.classList.toggle("below", !above);
+  t.style.setProperty("--ax", (r.left + r.width / 2 - left) + "px");
+}
+document.addEventListener("click", ev => { if (tipFor && !tipFor.contains(ev.target)) hideTip(); }, true);
+addEventListener("scroll", () => { if (tipFor) hideTip(); }, true);
+addEventListener("resize", () => { if (tipFor) hideTip(); });
+$("orders").addEventListener("click", ev => {
+  if (!ev.target.closest("#ordersMore")) return;
+  ordersAll = !ordersAll;
+  renderOrders(...ordersShown);
 });
 $("orders").addEventListener("click", async (ev) => {
   const b = ev.target.closest("[data-withdraw]");
@@ -962,17 +1170,11 @@ function requery() {
   clearTimeout(itemsTimer); itemsTimer = setTimeout(loadItems, 250);
 }
 $("q").addEventListener("input", requery);
-$("kind").addEventListener("change", requery);
 // Remember the sort choice per browser; ignore a stored value that is no longer an option.
 const SORT_KEY = "aeweb.sort";
-try {
-  const saved = localStorage.getItem(SORT_KEY);
-  if (saved && [...$("sort").options].some(o => o.value === saved)) $("sort").value = saved;
-} catch {}
-$("sort").addEventListener("change", () => {
-  try { localStorage.setItem(SORT_KEY, $("sort").value); } catch {}
-  requery();
-});
+let savedSort = null;
+try { savedSort = localStorage.getItem(SORT_KEY); } catch {}
+sortMenu.set(SORTS, SORTS.some(o => o.v === savedSort) ? savedSort : SORTS[0].v);
 $("prev").addEventListener("click", () => { offset = Math.max(0, offset - pageSize); resetInvScroll = true; loadItems(); });
 $("next").addEventListener("click", () => { offset += pageSize; resetInvScroll = true; loadItems(); });
 
@@ -1133,7 +1335,8 @@ function zoomClose(dlg, btn) {
 // A dialog opened from a sidebar button: the close button, a click on the backdrop and Esc
 // all shrink it back into that button's icon (the icon, not the whole row, which is wide
 // when the sidebar is open).
-const sideIcon = id => $(id).querySelector("svg");
+// on phones the sidebar is gone once a dialog is open, so dialogs shrink back into the menu button
+const sideIcon = id => (phone() ? $("menuBtn") : $(id)).querySelector("svg");
 function zoomDialog(dlg, closeBtn, buttonId) {
   const shrink = () => zoomClose(dlg, sideIcon(buttonId));
   dlg.addEventListener("close", () => {
@@ -1161,6 +1364,7 @@ try { if (wide() && localStorage.getItem(SIDE_KEY) === "open") setSide(true, fal
 requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add("ready")));
 $("sideToggle").addEventListener("click", () => setSide(!document.body.classList.contains("side-open")));
 $("sideShade").addEventListener("click", () => setSide(false, false));
+$("menuBtn").addEventListener("click", () => setSide(true, false));
 document.querySelector(".page").addEventListener("transitionend", ev => {
   if (ev.propertyName === "margin-left") window.dispatchEvent(new Event("resize"));
 });
@@ -1240,7 +1444,7 @@ function switchNet(id) {
   $("cpuList").innerHTML = '<div class="empty">没有合成 CPU</div>';
   $("cdTarget").innerHTML = $("cdTime").innerHTML = $("cdAge").textContent = $("cdGrid").innerHTML = "";
   $("cdCancel").hidden = true; $("cdQ").value = "";
-  $("cdEmpty").textContent = "选择左侧的 CPU 查看详情"; $("cdEmpty").hidden = false;
+  $("cdEmpty").textContent = "选择一个 CPU 查看详情"; $("cdEmpty").hidden = false;
   renderOrders([], 0);
   $("rows").innerHTML = ""; $("pageInfo").textContent = "";
   if (id) { refreshState(); loadItems(); }
